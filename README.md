@@ -9,7 +9,7 @@ Linux, and macOS.
 
 In the [Bro ecosystem](https://github.com/wlejon/bro/blob/main/docs/ecosystem.md),
 brothemes sits in the terminal and desktop layers:
-- [bro](https://github.com/wlejon/bro) links it under `BRO_WITH_THEMES` for terminal rendering and real-time minimum contrast enforcement;
+- [bro](https://github.com/wlejon/bro) links it for terminal rendering and real-time minimum contrast enforcement;
 - It provides the JavaScript binding (`brothemes_api`) mounted at `bro.themes` for apps running on the runtime;
 - It can be embedded standalone into any C++20 project without depending on bro or bronze.
 
