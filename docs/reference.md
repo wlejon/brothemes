@@ -77,6 +77,7 @@ include/brothemes/
   theme.h           AnsiPalette, UiColors, SyntaxColors, ThemeMetadata, Theme
   contrast.h        WCAG 2.1, APCA, adjust_contrast, adjust_palette_contrast
   format.h          ThemeFormat, import_theme, export_theme, load_theme_file, save_theme_file
+  api.h             Bronze JavaScript API registration entry point for bro.themes
 src/
   color.cpp         Parsing, formatting, conversion implementation
   color_spaces.cpp  Mathematical color space transforms and gamut mapping
@@ -85,6 +86,7 @@ src/
   format.cpp        Format dispatcher and auto-detection
   formats/          Parsers and serializers for iTerm2, Windows Terminal, Alacritty,
                     Kitty, Ghostty, Base16/Base24, and VS Code
+  api/              Bronze JavaScript binding (brothemes_api, bro.themes)
 tests/
   test_color.cpp          Color & ColorF unit tests
   test_color_spaces.cpp   Color space roundtrips and reference points
@@ -94,6 +96,8 @@ tests/
   test_matrix.cpp         Cross-format matrix tests with popular schemes
   test_schemes_oracle.cpp Differential oracle over all 724 schemes from the archive
   test_pack.cpp           Archive codec unit tests
+  test_themes_api.cpp     Bronze JS API (bro.themes) binding tests
+  test_themes_api_gate.cpp Bronze JS API access-gate tests
 tools/pack/
   bpk.h, bpk_*.cpp        Archive codec: LZ77 over a 1 MiB window + canonical Huffman
   pack_schemes.cpp        brothemes_pack: rebuild / list / extract the oracle archive
@@ -101,7 +105,7 @@ tools/pack/
 
 ## Platforms & CMake Options
 
-Platform support is verified in CI with zero external dependencies (C++20 standard library and threads only):
+Platform support is verified in CI with zero external dependencies (C++20 standard library only):
 
 | Platform | Compiler | Verification |
 |----------|----------|--------------|
@@ -111,7 +115,7 @@ Platform support is verified in CI with zero external dependencies (C++20 standa
 
 ### JavaScript binding dependencies
 
-The optional Bronze JS binding (`BROTHEMES_ENABLE_API`) requires [bronze](https://github.com/wlejon/bronze) and [brass](https://github.com/wlejon/brass). There are no git submodules; CMake resolves them via `cmake/bro_deps.cmake` in order: existing target, sibling checkout at `../<name>` (or `-DFETCHCONTENT_SOURCE_DIR_<NAME>=<path>`), then pinned commit fetched at configure.
+The optional Bronze JS binding (`BROTHEMES_ENABLE_API`) requires [bronze](https://github.com/wlejon/bronze) and [brass](https://github.com/wlejon/brass). There are no git submodules; CMake resolves them via `cmake/bro_deps.cmake` in order: existing target, sibling checkout at `../<name>` (or `-DFETCHCONTENT_SOURCE_DIR_<NAME>=<path>`), then the head of the sibling's `main` branch fetched at configure.
 
 ### CMake options
 
@@ -136,6 +140,7 @@ Every test is a real ctest executable compiled without `assert()` reliance so al
 | `test_matrix` | Cross-format matrix tests with Dracula, Solarized, Nord, Monokai, One Dark, Gruvbox, Tokyo Night, and Catppuccin |
 | `test_schemes_oracle` | Differential oracle round-tripping all 724 schemes from the bundled archive |
 | `test_pack` | Archive codec verification (LZ77 windowing and canonical Huffman compression) |
+| `brothemes_test_api`, `brothemes_test_api_gc_stress` | Bronze JS binding (`bro.themes`) tests and GC stress/poison pass (when `BROTHEMES_ENABLE_API=ON` and `BRASS_HOST_BACKEND` is available) |
 
 ### Bundled archive & zero skips
 

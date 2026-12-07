@@ -42,7 +42,7 @@ int main() {
 
 ## Building
 
-The core library requires only the C++20 standard library and threads. There are no git submodules.
+The core library requires only the C++20 standard library. There are no git submodules.
 
 ```bash
 # Linux / macOS (Ninja)
