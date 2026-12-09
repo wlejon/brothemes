@@ -34,7 +34,7 @@ int main() {
 
 ## Highlights
 
-- **Unified color & space math**: 8-bit (`Color`/`Rgba8`) and float (`ColorF`) RGBA parsing/formatting (hex, CSS `rgb`/`hsl`, ANSI names), plus bidirectional sRGB, Linear sRGB, XYZ (D65), CIELAB, Oklab, Oklch, HSL, and HSV conversions with hue-preserving sRGB gamut fitting.
+- **Unified color & space math**: 8-bit (`Color`) and float (`ColorF`) RGBA parsing/formatting (hex, CSS `rgb`/`hsl`, ANSI names), plus bidirectional sRGB, Linear sRGB, XYZ (D65), CIELAB, Oklab, Oklch, HSL, and HSV conversions with hue-preserving sRGB gamut fitting.
 - **Normalized theme schema**: `bro::themes::Theme` unifies the 16-color ANSI palette, 14 semantic UI colors, syntax tokens, and metadata, synthesizing missing slots from sensible fallbacks.
 - **7 theme formats with auto-detection**: Import and export iTerm2 (`.itermcolors`), Windows Terminal, Alacritty (TOML & YAML), kitty, Ghostty, Base16/Base24, and VS Code JSON themes.
 - **Real-time contrast adjustment**: WCAG 2.1 contrast ratios and compliance tiers (default, unencumbered W3C standard), APCA $L_c$ evaluation, and Oklch hue-preserving automatic minimum-contrast adjustment.
