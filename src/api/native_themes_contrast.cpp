@@ -8,119 +8,115 @@
 
 namespace bro::themes::api {
 
+namespace {
+
+uint64_t contrastDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    if (argc < 2) return ev::throwTypeError("contrast expects at least 2 arguments: (fg, bg)").rawBits();
+    ev::Persistent bgP(Value::fromRawBits(argv[1]));
+    ev::Persistent optP(argc > 2 ? Value::fromRawBits(argv[2]) : ev::undefined());
+    auto fg = parseColorValue(Value::fromRawBits(argv[0]));
+    auto bg = parseColorValue(bgP.get());
+    if (!fg || !bg) return ev::throwTypeError("contrast: invalid color argument").rawBits();
+
+    std::string method = "wcag";
+    if (argc > 2) {
+        if (ev::isString(optP.get())) {
+            method = ev::toUtf8(optP.get());
+        } else if (ev::isObject(optP.get())) {
+            Value m = ev::getProperty(optP.get(), "method");
+            if (ev::isString(m)) method = ev::toUtf8(m);
+        }
+    }
+    if (method == "apca") return ev::fromDouble(apca_contrast(*fg, *bg)).rawBits();
+    return ev::fromDouble(wcag_contrast_ratio(*fg, *bg)).rawBits();
+}
+
+uint64_t relativeLuminanceDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    if (argc == 0) return ev::throwTypeError("relativeLuminance expects 1 argument: (color)").rawBits();
+    auto c = parseColorValue(Value::fromRawBits(argv[0]));
+    if (!c) return ev::throwTypeError("relativeLuminance: invalid color argument").rawBits();
+    return ev::fromDouble(relative_luminance(*c)).rawBits();
+}
+
+uint64_t wcagLevelDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    if (argc < 2) return ev::throwTypeError("wcagLevel expects 2 arguments: (fg, bg)").rawBits();
+    ev::Persistent bgP(Value::fromRawBits(argv[1]));
+    auto fg = parseColorValue(Value::fromRawBits(argv[0]));
+    auto bg = parseColorValue(bgP.get());
+    if (!fg || !bg) return ev::throwTypeError("wcagLevel: invalid color argument").rawBits();
+    switch (wcag_level(*fg, *bg)) {
+        case WcagLevel::Fail: return ev::fromUtf8("fail").rawBits();
+        case WcagLevel::AaLarge: return ev::fromUtf8("aa-large").rawBits();
+        case WcagLevel::AaNormal: return ev::fromUtf8("aa").rawBits();
+        case WcagLevel::AaaNormal: return ev::fromUtf8("aaa").rawBits();
+    }
+    return ev::fromUtf8("fail").rawBits();
+}
+
+uint64_t meetsAaDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    if (argc < 2) return ev::throwTypeError("meetsAa expects at least 2 arguments: (fg, bg)").rawBits();
+    ev::Persistent bgP(Value::fromRawBits(argv[1]));
+    ev::Persistent optP(argc > 2 ? Value::fromRawBits(argv[2]) : ev::undefined());
+    auto fg = parseColorValue(Value::fromRawBits(argv[0]));
+    auto bg = parseColorValue(bgP.get());
+    if (!fg || !bg) return ev::throwTypeError("meetsAa: invalid color argument").rawBits();
+    bool isLarge = false;
+    if (argc > 2) {
+        if (ev::isBool(optP.get())) isLarge = ev::toBool(optP.get());
+        else if (ev::isObject(optP.get())) {
+            Value l = ev::getProperty(optP.get(), "isLargeText");
+            if (ev::isBool(l)) isLarge = ev::toBool(l);
+        }
+    }
+    return ev::fromBool(meets_wcag_aa(*fg, *bg, isLarge)).rawBits();
+}
+
+uint64_t meetsAaaDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    if (argc < 2) return ev::throwTypeError("meetsAaa expects at least 2 arguments: (fg, bg)").rawBits();
+    ev::Persistent bgP(Value::fromRawBits(argv[1]));
+    ev::Persistent optP(argc > 2 ? Value::fromRawBits(argv[2]) : ev::undefined());
+    auto fg = parseColorValue(Value::fromRawBits(argv[0]));
+    auto bg = parseColorValue(bgP.get());
+    if (!fg || !bg) return ev::throwTypeError("meetsAaa: invalid color argument").rawBits();
+    bool isLarge = false;
+    if (argc > 2) {
+        if (ev::isBool(optP.get())) isLarge = ev::toBool(optP.get());
+        else if (ev::isObject(optP.get())) {
+            Value l = ev::getProperty(optP.get(), "isLargeText");
+            if (ev::isBool(l)) isLarge = ev::toBool(l);
+        }
+    }
+    return ev::fromBool(meets_wcag_aaa(*fg, *bg, isLarge)).rawBits();
+}
+
+uint64_t apcaContrastDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    if (argc < 2) return ev::throwTypeError("apcaContrast expects at least 2 arguments: (fg, bg)").rawBits();
+    ev::Persistent bgP(Value::fromRawBits(argv[1]));
+    ev::Persistent optP(argc > 2 ? Value::fromRawBits(argv[2]) : ev::undefined());
+    auto fg = parseColorValue(Value::fromRawBits(argv[0]));
+    auto bg = parseColorValue(bgP.get());
+    if (!fg || !bg) return ev::throwTypeError("apcaContrast: invalid color argument").rawBits();
+    bool absolute = false;
+    if (argc > 2) {
+        if (ev::isBool(optP.get())) absolute = ev::toBool(optP.get());
+        else if (ev::isObject(optP.get())) {
+            Value a = ev::getProperty(optP.get(), "absolute");
+            if (ev::isBool(a)) absolute = ev::toBool(a);
+        }
+    }
+    float res = absolute ? apca_contrast_abs(*fg, *bg) : apca_contrast(*fg, *bg);
+    return ev::fromDouble(res).rawBits();
+}
+
+} // namespace
+
 void installContrastOnto(ObjectBuilder& root) {
-
-    // contrast(fg, bg, { method = "wcag" } = {})
-    root.def("contrast", 2, [](Value, std::span<const Value> args) -> Value {
-        ArgReader r(args);
-        if (args.size() < 2) return ev::throwTypeError("contrast expects at least 2 arguments: (fg, bg)");
-        auto fg = parseColorValue(r.get(0));
-        auto bg = parseColorValue(r.get(1));
-        if (!fg || !bg) return ev::throwTypeError("contrast: invalid color argument");
-
-        std::string method = "wcag";
-        if (args.size() > 2) {
-            ev::Persistent optP(r.get(2));
-            if (ev::isString(optP.get())) {
-                method = ev::toUtf8(optP.get());
-            } else if (ev::isObject(optP.get())) {
-                Value m = ev::getProperty(optP.get(), "method");
-                if (ev::isString(m)) method = ev::toUtf8(m);
-            }
-        }
-
-        if (method == "apca") {
-            return ev::fromDouble(apca_contrast(*fg, *bg));
-        }
-        return ev::fromDouble(wcag_contrast_ratio(*fg, *bg));
-    });
-
-    // relativeLuminance(color)
-    root.def("relativeLuminance", 1, [](Value, std::span<const Value> args) -> Value {
-        if (args.empty()) return ev::throwTypeError("relativeLuminance expects 1 argument: (color)");
-        auto c = parseColorValue(args[0]);
-        if (!c) return ev::throwTypeError("relativeLuminance: invalid color argument");
-        return ev::fromDouble(relative_luminance(*c));
-    });
-
-    // wcagLevel(fg, bg)
-    root.def("wcagLevel", 2, [](Value, std::span<const Value> args) -> Value {
-        if (args.size() < 2) return ev::throwTypeError("wcagLevel expects 2 arguments: (fg, bg)");
-        auto fg = parseColorValue(args[0]);
-        auto bg = parseColorValue(args[1]);
-        if (!fg || !bg) return ev::throwTypeError("wcagLevel: invalid color argument");
-
-        WcagLevel lvl = wcag_level(*fg, *bg);
-        switch (lvl) {
-            case WcagLevel::Fail: return ev::fromUtf8("fail");
-            case WcagLevel::AaLarge: return ev::fromUtf8("aa-large");
-            case WcagLevel::AaNormal: return ev::fromUtf8("aa");
-            case WcagLevel::AaaNormal: return ev::fromUtf8("aaa");
-        }
-        return ev::fromUtf8("fail");
-    });
-
-    // meetsAa(fg, bg, { isLargeText } = {})
-    root.def("meetsAa", 2, [](Value, std::span<const Value> args) -> Value {
-        if (args.size() < 2) return ev::throwTypeError("meetsAa expects at least 2 arguments: (fg, bg)");
-        auto fg = parseColorValue(args[0]);
-        auto bg = parseColorValue(args[1]);
-        if (!fg || !bg) return ev::throwTypeError("meetsAa: invalid color argument");
-
-        bool isLarge = false;
-        if (args.size() > 2) {
-            ev::Persistent optP(args[2]);
-            if (ev::isBool(optP.get())) {
-                isLarge = ev::toBool(optP.get());
-            } else if (ev::isObject(optP.get())) {
-                Value l = ev::getProperty(optP.get(), "isLargeText");
-                if (ev::isBool(l)) isLarge = ev::toBool(l);
-            }
-        }
-        return ev::fromBool(meets_wcag_aa(*fg, *bg, isLarge));
-    });
-
-    // meetsAaa(fg, bg, { isLargeText } = {})
-    root.def("meetsAaa", 2, [](Value, std::span<const Value> args) -> Value {
-        if (args.size() < 2) return ev::throwTypeError("meetsAaa expects at least 2 arguments: (fg, bg)");
-        auto fg = parseColorValue(args[0]);
-        auto bg = parseColorValue(args[1]);
-        if (!fg || !bg) return ev::throwTypeError("meetsAaa: invalid color argument");
-
-        bool isLarge = false;
-        if (args.size() > 2) {
-            ev::Persistent optP(args[2]);
-            if (ev::isBool(optP.get())) {
-                isLarge = ev::toBool(optP.get());
-            } else if (ev::isObject(optP.get())) {
-                Value l = ev::getProperty(optP.get(), "isLargeText");
-                if (ev::isBool(l)) isLarge = ev::toBool(l);
-            }
-        }
-        return ev::fromBool(meets_wcag_aaa(*fg, *bg, isLarge));
-    });
-
-    // apcaContrast(fg, bg, { absolute } = {})
-    root.def("apcaContrast", 2, [](Value, std::span<const Value> args) -> Value {
-        if (args.size() < 2) return ev::throwTypeError("apcaContrast expects at least 2 arguments: (fg, bg)");
-        auto fg = parseColorValue(args[0]);
-        auto bg = parseColorValue(args[1]);
-        if (!fg || !bg) return ev::throwTypeError("apcaContrast: invalid color argument");
-
-        bool absolute = false;
-        if (args.size() > 2) {
-            ev::Persistent optP(args[2]);
-            if (ev::isBool(optP.get())) {
-                absolute = ev::toBool(optP.get());
-            } else if (ev::isObject(optP.get())) {
-                Value a = ev::getProperty(optP.get(), "absolute");
-                if (ev::isBool(a)) absolute = ev::toBool(a);
-            }
-        }
-
-        float res = absolute ? apca_contrast_abs(*fg, *bg) : apca_contrast(*fg, *bg);
-        return ev::fromDouble(res);
-    });
+    root.defDirect("contrast", 2, contrastDirect);
+    root.defDirect("relativeLuminance", 1, relativeLuminanceDirect);
+    root.defDirect("wcagLevel", 2, wcagLevelDirect);
+    root.defDirect("meetsAa", 2, meetsAaDirect);
+    root.defDirect("meetsAaa", 2, meetsAaaDirect);
+    root.defDirect("apcaContrast", 2, apcaContrastDirect);
 
     // adjustContrast(fg, bg, { minRatio = 4.5, colorFormat } = {})
     root.def("adjustContrast", 2, [](Value, std::span<const Value> args) -> Value {

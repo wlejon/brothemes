@@ -45,80 +45,81 @@ HexFormat parseHexFormat(Value opt) {
     return HexFormat::LowerRgb;
 }
 
+uint64_t parseColorDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    if (argc == 0) return ev::null().rawBits();
+    Value a0 = Value::fromRawBits(argv[0]);
+    if (!ev::isString(a0)) return ev::null().rawBits();
+    auto c = parse_color(ev::toUtf8(a0));
+    if (!c) return ev::null().rawBits();
+    return colorToJs(*c, false).rawBits();
+}
+
+uint64_t parseHexDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    if (argc == 0) return ev::null().rawBits();
+    Value a0 = Value::fromRawBits(argv[0]);
+    if (!ev::isString(a0)) return ev::null().rawBits();
+    auto c = parse_hex(ev::toUtf8(a0));
+    if (!c) return ev::null().rawBits();
+    return colorToJs(*c, false).rawBits();
+}
+
+uint64_t toHexDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    if (argc == 0) return ev::throwTypeError("toHex expects at least 1 color argument").rawBits();
+    ev::Persistent optP(argc > 1 ? Value::fromRawBits(argv[1]) : ev::undefined());
+    auto c = parseColorValue(Value::fromRawBits(argv[0]));
+    if (!c) return ev::throwTypeError("toHex: invalid color argument").rawBits();
+    HexFormat fmt = (c->a == 255) ? HexFormat::LowerRgb : HexFormat::LowerRgba;
+    if (argc > 1) fmt = parseHexFormat(optP.get());
+    return ev::fromUtf8(to_hex(*c, fmt)).rawBits();
+}
+
+uint64_t toRgbDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    if (argc == 0) return ev::throwTypeError("toRgb expects 1 color argument").rawBits();
+    auto c = parseColorValue(Value::fromRawBits(argv[0]));
+    if (!c) return ev::throwTypeError("toRgb: invalid color argument").rawBits();
+    return ev::fromUtf8(to_rgb_string(*c)).rawBits();
+}
+
+uint64_t toRgbaDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    if (argc == 0) return ev::throwTypeError("toRgba expects 1 color argument").rawBits();
+    auto c = parseColorValue(Value::fromRawBits(argv[0]));
+    if (!c) return ev::throwTypeError("toRgba: invalid color argument").rawBits();
+    return ev::fromUtf8(to_rgba_string(*c)).rawBits();
+}
+
+uint64_t createColorDirect(uint64_t, uint64_t, uint32_t argc, const uint64_t* argv) {
+    auto getD = [&](uint32_t i, double def) -> double {
+        if (i >= argc) return def;
+        Value v = Value::fromRawBits(argv[i]);
+        return ev::isNumber(v) ? ev::toDouble(v) : def;
+    };
+    double rd = getD(0, 0.0);
+    double gd = getD(1, 0.0);
+    double bd = getD(2, 0.0);
+    double ad = 255.0;
+    if (argc > 3) {
+        ad = getD(3, 255.0);
+        if (ad >= 0.0 && ad <= 1.0) ad *= 255.0;
+    }
+    uint8_t cr = static_cast<uint8_t>(std::clamp(std::round(rd), 0.0, 255.0));
+    uint8_t cg = static_cast<uint8_t>(std::clamp(std::round(gd), 0.0, 255.0));
+    uint8_t cb = static_cast<uint8_t>(std::clamp(std::round(bd), 0.0, 255.0));
+    uint8_t ca = static_cast<uint8_t>(std::clamp(std::round(ad), 0.0, 255.0));
+    return colorToJs(Color(cr, cg, cb, ca), false).rawBits();
+}
+
 } // namespace
 
 void installColorOnto(ObjectBuilder& root) {
-
-    // parseColor(str)
-    root.def("parseColor", 1, [](Value, std::span<const Value> args) -> Value {
-        if (args.empty() || !ev::isString(args[0])) return ev::null();
-        auto c = parse_color(ev::toUtf8(args[0]));
-        if (!c) return ev::null();
-        return colorToJs(*c, false);
-    });
-
-    // parseHex(str) & fromHexString(str)
-    auto parseHexFn = [](Value, std::span<const Value> args) -> Value {
-        if (args.empty() || !ev::isString(args[0])) return ev::null();
-        auto c = parse_hex(ev::toUtf8(args[0]));
-        if (!c) return ev::null();
-        return colorToJs(*c, false);
-    };
-    root.def("parseHex", 1, parseHexFn);
-    root.def("fromHexString", 1, parseHexFn);
-
-    // toHex(color, { format } = {}) & toHexString(color, { format } = {})
-    auto toHexFn = [](Value, std::span<const Value> args) -> Value {
-        if (args.empty()) return ev::throwTypeError("toHex expects at least 1 color argument");
-        auto c = parseColorValue(args[0]);
-        if (!c) return ev::throwTypeError("toHex: invalid color argument");
-
-        HexFormat fmt = (c->a == 255) ? HexFormat::LowerRgb : HexFormat::LowerRgba;
-        if (args.size() > 1) {
-            fmt = parseHexFormat(args[1]);
-        }
-        return ev::fromUtf8(to_hex(*c, fmt));
-    };
-    root.def("toHex", 1, toHexFn);
-    root.def("toHexString", 1, toHexFn);
-
-    // toRgb(color)
-    root.def("toRgb", 1, [](Value, std::span<const Value> args) -> Value {
-        if (args.empty()) return ev::throwTypeError("toRgb expects 1 color argument");
-        auto c = parseColorValue(args[0]);
-        if (!c) return ev::throwTypeError("toRgb: invalid color argument");
-        return ev::fromUtf8(to_rgb_string(*c));
-    });
-
-    // toRgba(color)
-    root.def("toRgba", 1, [](Value, std::span<const Value> args) -> Value {
-        if (args.empty()) return ev::throwTypeError("toRgba expects 1 color argument");
-        auto c = parseColorValue(args[0]);
-        if (!c) return ev::throwTypeError("toRgba: invalid color argument");
-        return ev::fromUtf8(to_rgba_string(*c));
-    });
-
-    // createColor(r, g, b, a = 255) & Color(r, g, b, a = 255)
-    auto createColorFn = [](Value, std::span<const Value> args) -> Value {
-        ArgReader r(args);
-        double rd = r.getDouble(0, 0.0);
-        double gd = r.getDouble(1, 0.0);
-        double bd = r.getDouble(2, 0.0);
-        double ad = 255.0;
-
-        if (args.size() > 3) {
-            ad = r.getDouble(3, 255.0);
-            if (ad >= 0.0 && ad <= 1.0) ad *= 255.0;
-        }
-
-        uint8_t cr = static_cast<uint8_t>(std::clamp(std::round(rd), 0.0, 255.0));
-        uint8_t cg = static_cast<uint8_t>(std::clamp(std::round(gd), 0.0, 255.0));
-        uint8_t cb = static_cast<uint8_t>(std::clamp(std::round(bd), 0.0, 255.0));
-        uint8_t ca = static_cast<uint8_t>(std::clamp(std::round(ad), 0.0, 255.0));
-        return colorToJs(Color(cr, cg, cb, ca), false);
-    };
-    root.def("createColor", 3, createColorFn);
-    root.def("Color", 3, createColorFn);
+    root.defDirect("parseColor", 1, parseColorDirect);
+    root.defDirect("parseHex", 1, parseHexDirect);
+    root.defDirect("fromHexString", 1, parseHexDirect);
+    root.defDirect("toHex", 1, toHexDirect);
+    root.defDirect("toHexString", 1, toHexDirect);
+    root.defDirect("toRgb", 1, toRgbDirect);
+    root.defDirect("toRgba", 1, toRgbaDirect);
+    root.defDirect("createColor", 3, createColorDirect);
+    root.defDirect("Color", 3, createColorDirect);
 
     // --- Color Spaces ---
 
