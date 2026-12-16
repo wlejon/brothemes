@@ -70,6 +70,12 @@ public:
     }
 
 private:
+    static constexpr int kMaxDepth = 128;
+    struct DepthGuard {
+        int& depth;
+        ~DepthGuard() { --depth; }
+    };
+
     struct Tag {
         std::string name;
         bool is_closing{false};
@@ -78,6 +84,7 @@ private:
 
     std::string_view src_;
     size_t pos_{0};
+    int depth_{0};
 
     void skip_prolog_and_comments() {
         while (pos_ < src_.size()) {
@@ -156,6 +163,9 @@ private:
     }
 
     std::optional<PlistNode> parse_element() {
+        if (depth_ >= kMaxDepth) return std::nullopt;
+        ++depth_;
+        DepthGuard guard{depth_};
         auto tag = next_tag();
         if (!tag.has_value() || tag->is_closing) return std::nullopt;
 

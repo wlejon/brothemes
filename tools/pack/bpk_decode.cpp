@@ -142,13 +142,16 @@ std::optional<std::vector<Entry>> read_archive(std::string_view file, std::strin
     if (fnv1a64(raw) != sum) return fail("checksum mismatch");
 
     size_t at = 0;
-    auto need = [&](size_t n) { return at + n <= raw.size(); };
+    auto need = [&](size_t n) { return n <= raw.size() - at; };
     if (!need(4)) return fail("truncated index");
     const size_t count = size_t(get_le(raw, 0, 4));
     at = 4;
+    // Each index entry requires at least 6 bytes (2-byte path length + 4-byte data size).
+    if (count > (raw.size() - at) / 6) return fail("truncated index");
     std::vector<Entry> entries;
     std::vector<size_t> sizes;
     entries.reserve(count);
+    sizes.reserve(count);
     for (size_t k = 0; k < count; ++k) {
         if (!need(2)) return fail("truncated index");
         const size_t plen = size_t(get_le(raw, at, 2));

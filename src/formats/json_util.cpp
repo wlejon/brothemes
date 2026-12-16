@@ -23,8 +23,15 @@ public:
     }
 
 private:
+    static constexpr int kMaxDepth = 128;
+    struct DepthGuard {
+        int& depth;
+        ~DepthGuard() { --depth; }
+    };
+
     std::string_view src_;
     size_t pos_{0};
+    int depth_{0};
 
     char peek() const noexcept {
         return pos_ < src_.size() ? src_[pos_] : '\0';
@@ -86,6 +93,9 @@ private:
     }
 
     std::optional<JsonValue> parse_object() {
+        if (depth_ >= kMaxDepth) return std::nullopt;
+        ++depth_;
+        DepthGuard guard{depth_};
         if (advance() != '{') return std::nullopt;
 
         std::map<std::string, JsonValue> obj;
@@ -149,6 +159,9 @@ private:
     }
 
     std::optional<JsonValue> parse_array() {
+        if (depth_ >= kMaxDepth) return std::nullopt;
+        ++depth_;
+        DepthGuard guard{depth_};
         if (advance() != '[') return std::nullopt;
 
         std::vector<JsonValue> arr;
