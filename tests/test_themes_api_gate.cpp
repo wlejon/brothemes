@@ -70,7 +70,9 @@ const char* kTheme =
 } // namespace
 
 void testAccessGate() {
-    const fs::path root = fs::temp_directory_path() / "brothemes_gate";
+    // Rooted at the canonical temp directory: the gate is asked link-resolved
+    // paths (macOS's temp is under /var, a link to /private/var).
+    const fs::path root = fs::weakly_canonical(fs::temp_directory_path()) / "brothemes_gate";
     const fs::path ok = root / "ok";
     const fs::path hidden = root / "hidden";
     std::error_code ec;
