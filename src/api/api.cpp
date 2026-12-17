@@ -31,55 +31,13 @@ void setPathResolver(std::function<std::string(const std::string&)> resolver) {
 std::string gatedPath(const std::string& path, bool write) {
     std::string resolved = resolvePath(path);
     if (!ev::accessGateActive()) return resolved;
-    namespace fs = std::filesystem;
-    fs::path p(std::u8string(resolved.begin(), resolved.end()));
-    std::error_code ec;
-    fs::path cur = fs::absolute(p, ec);
-    if (ec) cur = p;
-    cur = cur.lexically_normal();
-
-    constexpr int kMaxSymlinkHops = 40;
-    int hops = 0;
-    bool changed = true;
-    while (changed && hops < kMaxSymlinkHops) {
-        changed = false;
-        fs::path acc = cur.root_path();
-        fs::path rel = cur.relative_path();
-        for (auto it = rel.begin(); it != rel.end(); ++it) {
-            acc /= *it;
-            ec.clear();
-            fs::file_status st = fs::symlink_status(acc, ec);
-            if (ec) {
-                for (++it; it != rel.end(); ++it) acc /= *it;
-                cur = acc.lexically_normal();
-                break;
-            }
-            if (fs::is_symlink(st)) {
-                ec.clear();
-                fs::path target = fs::read_symlink(acc, ec);
-                if (ec) {
-                    for (++it; it != rel.end(); ++it) acc /= *it;
-                    cur = acc.lexically_normal();
-                    break;
-                }
-                fs::path next = target.is_absolute() ? target : (acc.parent_path() / target);
-                for (++it; it != rel.end(); ++it) next /= *it;
-                ec.clear();
-                fs::path absNext = fs::absolute(next, ec);
-                cur = (ec ? next : absNext).lexically_normal();
-                ++hops;
-                changed = true;
-                break;
-            }
-        }
-        if (!changed) {
-            cur = acc.lexically_normal();
-        }
-    }
-
-    const std::u8string u8 = cur.u8string();
-    const std::string subject(u8.begin(), u8.end());
-    if (changed && hops >= kMaxSymlinkHops) {
+    // The walk every library asks the gate with (bronze embed_access.h,
+    // "Paths"): `..` is taken from the folder reached, so `lnk/..` is the link
+    // target's parent, as the kernel opens it. The resolved path is what the
+    // caller opens, so the file checked is the file read.
+    ev::ResolvedAccessPath r = ev::resolveAccessPath(resolved);
+    const std::string subject = std::move(r.path);
+    if (r.loop) {
         ev::throwAccessError("Too many levels of symbolic links", "ELOOP", subject);
     }
     if (std::string refused = ev::checkAccess(write ? ev::AccessKind::Write : ev::AccessKind::Read, subject);

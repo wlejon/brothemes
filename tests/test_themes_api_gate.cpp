@@ -108,6 +108,17 @@ void testAccessGate() {
     GCHECK(r == "ok", r);
     GCHECK(fs::exists(ok / "out.json"), "an allowed save did not write");
 
+    // `..` after a link is the link target's parent: ok/lnk -> hidden/inner, so
+    // ok/lnk/../t.json is hidden/t.json.
+    fs::create_directories(hidden / "inner");
+    std::error_code lec;
+    fs::create_directory_symlink(hidden / "inner", ok / "lnk", lec);
+    if (!lec) {
+        r = syncJs("bro.themes.load(" + jsStr(ok / "lnk" / ".." / "t.json") + ", {format: 'windows-terminal'})");
+        GCHECK(r == refusal(hidden / "t.json"), r);
+        fs::remove(ok / "lnk", lec);
+    }
+
     // With the gate removed, nothing asks and everything works as before.
     ev::setAccessGate(nullptr);
     const int before = calls.load();
