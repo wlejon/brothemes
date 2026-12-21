@@ -6,7 +6,7 @@ Technical reference for brothemes' color model, color spaces, unified theme sche
 
 ### Unified color types (`color.h`)
 
-- **Types**: 8-bit per channel RGBA (`Color` / `Rgba8`) and floating-point RGBA (`ColorF`).
+- **Types**: 8-bit per channel RGBA (`Color`) and floating-point RGBA (`ColorF`).
 - **Parsing & formatting**:
   - Hex strings: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `0x...`, and bare hex.
   - CSS functions: `rgb(...)`, `rgba(...)`, `hsl(...)`, and `hsla(...)`.
@@ -27,7 +27,7 @@ Full bidirectional conversions plus sRGB in-gamut verification and hue-preservin
 
 - **ANSI palette (`AnsiPalette`)**: Full 16-color palette (normal `0..7` and bright `8..15`) with both named and indexed accessors.
 - **UI colors (`UiColors`)**: `background`, `foreground`, `cursor`, `cursor_text`, `selection_background`, `selection_foreground`, `border`, `status_bar`, `line_number`, `active_line`, `match_highlight`, `search_match`, `tab_bar`, `split_divider`.
-- **Syntax colors (`SyntaxColors`)**: `comment`, `string`, `keyword`, `number`, `function`, `type`, `variable`, `constant`, `operator_color`, `punctuation`, `error`, `warning`, `info`, `hint`, and markup tokens.
+- **Syntax colors (`SyntaxColors`)**: `comment`, `string`, `keyword`, `number`, `function`, `type`, `variable`, `constant`, `operator_color`, `punctuation`, `error`, `warning`, `info`, `hint`, `markup_heading`, `markup_link`, `markup_code`.
 - **Metadata (`ThemeMetadata`)**: `name`, `author`, `description`, `is_dark`.
 - **Normalization**: Synthesizes missing UI or syntax colors from ANSI/UI fallbacks so every slot carries a valid, consistent value.
 
@@ -39,10 +39,10 @@ Full bidirectional conversions plus sRGB in-gamut verification and hue-preservin
 |--------|---------|
 | **iTerm2** | `.itermcolors` XML plist property list parser and serializer |
 | **Windows Terminal** | JSON scheme format and full settings `schemes` array |
-| **Alacritty** | Modern TOML `[colors.*]` and legacy YAML syntax |
+| **Alacritty** | TOML `[colors.*]` and legacy YAML syntax |
 | **kitty** | `kitty.conf` key-value syntax with full color and UI options |
 | **Ghostty** | Ghostty theme syntax (`palette = <i>=<color>`, cursor, selection) |
-| **Base16 & Base24** | YAML and JSON mapping `base00`–`base0F` / `base17` to semantic slots and ANSI colors |
+| **Base16 & Base24** | YAML and JSON mapping `base00`..`base0F` / `base17` to semantic slots and ANSI colors |
 | **VS Code** | Theme JSON `colors` dictionary and `tokenColors` scopes with comment stripping |
 
 ## Contrast Algorithms & Adjustment (`contrast.h`)
@@ -53,8 +53,8 @@ Full bidirectional conversions plus sRGB in-gamut verification and hue-preservin
 
 $$CR = \frac{L_1 + 0.05}{L_2 + 0.05} \in [1, 21]$$
 
-- Reports compliance tiers (`Fail`, `AaLarge`, `AaNormal`, `AaaNormal`) via `wcag_contrast_ratio`, `meets_wcag_aa`, and `meets_wcag_aaa`.
-- Formal W3C Recommendation, completely open and unencumbered for commercial and open-source software. Used by default in `adjust_contrast` and `adjust_palette_contrast`.
+- Reports compliance tiers (`Fail`, `AaLarge`, `AaNormal`, `AaaNormal`) via `wcag_level`, contrast ratios via `wcag_contrast_ratio`, and boolean checks via `meets_wcag_aa` and `meets_wcag_aaa`.
+- Formal W3C Recommendation, open and unencumbered for commercial and open-source software. Used by default in `adjust_contrast` and `adjust_palette_contrast`.
 
 ### APCA (W3C Silver / WCAG 3 candidate)
 
@@ -124,7 +124,7 @@ The optional Bronze JS binding (`BROTHEMES_ENABLE_API`) requires [bronze](https:
 | `BROTHEMES_BUILD_TESTS` | `ON` top-level / `OFF` embedded | Build the ctest suite |
 | `BROTHEMES_BUILD_TOOLS` | `ON` top-level / `OFF` embedded | Build `brothemes_pack` offline maintenance tool |
 | `BROTHEMES_ENABLE_API` | `ON` top-level / `OFF` embedded | Build Bronze JavaScript API binding (`bro.themes`) |
-| `BROTHEMES_COVERAGE` | `OFF` | Enable gcov coverage instrumentation on GCC/Clang |
+| `BROTHEMES_COVERAGE` | `OFF` | Enable gcov coverage instrumentation on GCC/Clang (top-level only) |
 
 ## Test Suite & Differential Oracle
 
@@ -133,7 +133,7 @@ Every test is a real ctest executable compiled without `assert()` reliance so al
 | Test | Coverage |
 |------|----------|
 | `test_color` | RGBA parsing (hex, CSS rgb/hsl, ANSI names), formatting, float conversions |
-| `test_color_spaces` | sRGB, Linear sRGB, XYZ, CIELAB, Oklab, Oklch, HSL round-trips and gamut fitting |
+| `test_color_spaces` | sRGB, Linear sRGB, XYZ, CIELAB, Oklab, Oklch, HSL, HSV round-trips and gamut fitting |
 | `test_contrast` | WCAG 2.1 relative luminance and APCA reference test vectors |
 | `test_adjustment` | Automatic minimum-contrast solver and Oklch hue preservation |
 | `test_formats` | Direct import/export round-trips and file load/save across all supported formats |

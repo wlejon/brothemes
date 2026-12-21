@@ -66,16 +66,19 @@ target_link_libraries(my_app PRIVATE brothemes::brothemes)
 ```
 
 CMake options:
-- `BROTHEMES_BUILD_TESTS`: Build the ctest suite (`ON` top-level, `OFF` embedded).
-- `BROTHEMES_BUILD_TOOLS`: Build `brothemes_pack` (`ON` top-level, `OFF` embedded).
-- `BROTHEMES_ENABLE_API`: Build Bronze JS binding (`ON` top-level, `OFF` embedded).
-- `BROTHEMES_COVERAGE`: Enable gcov coverage on GCC/Clang (`OFF`).
+
+| Option | Default | Purpose |
+|--------|---------|---------|
+| `BROTHEMES_BUILD_TESTS` | `ON` top-level / `OFF` embedded | Build the ctest suite |
+| `BROTHEMES_BUILD_TOOLS` | `ON` top-level / `OFF` embedded | Build `brothemes_pack` |
+| `BROTHEMES_ENABLE_API` | `ON` top-level / `OFF` embedded | Build Bronze JS binding (`bro.themes`) |
+| `BROTHEMES_COVERAGE` | `OFF` | Enable gcov coverage on GCC/Clang (top-level only) |
 
 When `BROTHEMES_ENABLE_API` is enabled, [bronze](https://github.com/wlejon/bronze) and [brass](https://github.com/wlejon/brass) resolve via `cmake/bro_deps.cmake`.
 
 ## Documentation
 
-- [docs/reference.md](docs/reference.md) — color spaces, unified theme schema, format specs, WCAG 2.1 vs APCA algorithms and licensing notes, repository layout, and oracle test suite.
+- [docs/reference.md](docs/reference.md): color spaces, unified theme schema, format specs, WCAG 2.1 vs APCA algorithms and licensing notes, repository layout, and oracle test suite.
 
 ## License
 

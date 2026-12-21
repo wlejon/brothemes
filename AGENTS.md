@@ -1,4 +1,4 @@
-# brothemes — Agent Guide
+# brothemes: Agent Guide
 
 ## Role & API Surface
 - **Role**: Standalone C++20 color math, contrast adjustment (WCAG 2.1 default + APCA), unified theme schema, and multi-format theme importer/exporter (iTerm2, Windows Terminal, Alacritty, kitty, Ghostty, Base16/Base24, VS Code).
@@ -22,22 +22,24 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## CMake Targets & Options
 - **Targets**: `brothemes` (`brothemes::brothemes`), `brothemes_api` (optional), `brothemes_bpk` (internal archive codec), `brothemes_pack` (tool).
-- **Options**:
-  - `BROTHEMES_BUILD_TESTS` (`ON` top-level / `OFF` embedded) — build ctest suite.
-  - `BROTHEMES_BUILD_TOOLS` (`ON` top-level / `OFF` embedded) — build `brothemes_pack`.
-  - `BROTHEMES_ENABLE_API` (`ON` top-level / `OFF` embedded) — build `brothemes_api` (`bro.themes`).
-  - `BROTHEMES_COVERAGE` (`OFF`) — gcov instrumentation (GCC/Clang, top-level only).
+
+| Option | Default | Purpose |
+|--------|---------|---------|
+| `BROTHEMES_BUILD_TESTS` | `ON` top-level / `OFF` embedded | Build ctest suite |
+| `BROTHEMES_BUILD_TOOLS` | `ON` top-level / `OFF` embedded | Build `brothemes_pack` |
+| `BROTHEMES_ENABLE_API` | `ON` top-level / `OFF` embedded | Build `brothemes_api` (`bro.themes`) |
+| `BROTHEMES_COVERAGE` | `OFF` | gcov instrumentation (GCC/Clang, top-level only) |
 
 ## Dependencies
 - Core `brothemes` library: zero external dependencies (C++20 standard library only).
 - Optional `brothemes_api`: resolves `bronze` (`GITHUB wlejon/bronze`, `bronze_runtime_shared`, pulling `brass`) via `cmake/bro_deps.cmake` (existing target → sibling `../<name>` → GitHub `main` head; no git submodules or commit pins).
 
 ## Directory Map
-- `include/brothemes/` — public headers (`themes.h`, `color.h`, `color_spaces.h`, `theme.h`, `contrast.h`, `format.h`, `api.h`).
-- `src/` — core color/contrast/theme logic, `src/formats/` (7 format parsers/serializers), and `src/api/` (`brothemes_api`).
-- `tools/pack/` — `brothemes_bpk` archive codec and `brothemes_pack` tool.
-- `tests/` — 8 core C++ tests (including 724-scheme oracle `test_schemes_oracle`), `tests/data/iterm2-color-schemes.bpk`, and `brothemes_test_api`.
-- `docs/reference.md` — color spaces, formats, WCAG/APCA reference, and test suite.
+- `include/brothemes/`: public headers (`themes.h`, `color.h`, `color_spaces.h`, `theme.h`, `contrast.h`, `format.h`, `api.h`).
+- `src/`: core color/contrast/theme logic, `src/formats/` (7 format parsers/serializers), and `src/api/` (`brothemes_api`).
+- `tools/pack/`: `brothemes_bpk` archive codec and `brothemes_pack` tool.
+- `tests/`: 8 core C++ tests (including 724-scheme oracle `test_schemes_oracle`), `tests/data/iterm2-color-schemes.bpk`, and `brothemes_test_api`.
+- `docs/reference.md`: color spaces, formats, WCAG/APCA reference, and test suite.
 
 ## Invariants
 - Keep every source and documentation file strictly under 1,000 lines; decompose oversized files.

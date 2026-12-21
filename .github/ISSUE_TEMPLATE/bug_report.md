@@ -16,7 +16,7 @@ labels: bug
 value a reference calculator gives):
 
 **What brothemes does instead** (the wrong colours, the error, a crash, or the
-failing `ctest --output-on-failure` output — paste it):
+failing `ctest --output-on-failure` output; paste it):
 
 ```
 ```
